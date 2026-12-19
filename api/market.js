@@ -3,20 +3,24 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   try {
-    const symbol = "BTCUSDT";
+    const url =
+      "https://testnet.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT";
 
-    const response = await fetch(
-      `https://testnet.binance.vision/api/v3/ticker/24hr?symbol=${symbol}`
-    );
+    const response = await fetch(url);
+    const body = await response.text();
 
     if (!response.ok) {
-      throw new Error("Gagal mengambil data pasar");
+      return res.status(502).json({
+        error: "Binance menolak permintaan data",
+        binanceStatus: response.status,
+        details: body
+      });
     }
 
-    const data = await response.json();
+    const data = JSON.parse(body);
 
     return res.status(200).json({
-      symbol,
+      symbol: data.symbol,
       price: Number(data.lastPrice),
       change24h: Number(data.priceChangePercent),
       high24h: Number(data.highPrice),
@@ -27,7 +31,8 @@ export default async function handler(req, res) {
 
   } catch (error) {
     return res.status(500).json({
-      error: error.message
+      error: "Gagal menghubungi Binance",
+      details: error.message
     });
   }
 }
