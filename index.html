@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binance Spot Bot</title>
+<style>
+body {
+  background:#101827;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:20px;
+}
+.card {
+  background:#1e293b;
+  padding:18px;
+  border-radius:12px;
+  margin-bottom:15px;
+}
+h2 {color:#f0b90b}
+input {
+  width:90%;
+  padding:12px;
+  margin:7px 0;
+  border-radius:7px;
+  border:0;
+}
+button {
+  padding:12px;
+  background:#f0b90b;
+  border:0;
+  border-radius:7px;
+  font-weight:bold;
+}
+.value {font-size:25px;color:#00d395}
+</style>
+</head>
+<body>
+
+<h2>BINANCE SPOT BOT</h2>
+<p>SPOT TESTNET MODE</p>
+
+<div class="card">
+<h3>Harga BTC/USDT</h3>
+<div class="value" id="price">Memuat...</div>
+<p id="change">--</p>
+</div>
+
+<div class="card">
+<h3>Pengaturan Trading</h3>
+
+<label>Modal (USDT)</label>
+<input id="capital" type="number" value="100">
+
+<label>Stop Loss (%)</label>
+<input id="sl" type="number" value="1" step="0.1">
+
+<label>Take Profit (%)</label>
+<input id="tp" type="number" value="2" step="0.1">
+
+<label>Jumlah transaksi (USDT)</label>
+<input id="amount" type="number" value="10">
+
+<label>Batas rugi harian (USDT)</label>
+<input id="daily" type="number" value="3">
+
+<label>Maksimal posisi terbuka</label>
+<input id="trades" type="number" value="1">
+
+<br><br>
+<button onclick="saveSettings()">Simpan Pengaturan</button>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h3>Status Bot</h3>
+<p id="status">Belum diaktifkan</p>
+</div>
+
+<script>
+async function loadMarket() {
+  try {
+    const r = await fetch('/api/market');
+    const d = await r.json();
+    if (!r.ok) throw new Error();
+    document.getElementById('price').textContent =
+      '$' + d.price.toLocaleString('en-US');
+    document.getElementById('change').textContent =
+      'Perubahan 24 jam: ' + d.change24h + '%';
+  } catch {
+    document.getElementById('price').textContent =
+      'Data belum tersedia';
+  }
+}
+
+async function loadSettings() {
+  try {
+    const r = await fetch('/api/settings');
+    const s = await r.json();
+    capital.value = s.capital;
+    sl.value = s.stopLoss;
+    tp.value = s.takeProfit;
+    amount.value = s.tradeAmount;
+    daily.value = s.maxDailyLoss;
+    trades.value = s.maxOpenTrades;
+  } catch {}
+}
+
+async function saveSettings() {
+  const data = {
+    capital: Number(capital.value),
+    stopLoss: Number(sl.value),
+    takeProfit: Number(tp.value),
+    tradeAmount: Number(amount.value),
+    maxDailyLoss: Number(daily.value),
+    maxOpenTrades: Number(trades.value)
+  };
+
+  try {
+    const r = await fetch('/api/settings', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(data)
+    });
+    const result = await r.json();
+    message.textContent = r.ok
+      ? 'Pengaturan berhasil disimpan'
+      : result.error;
+  } catch {
+    message.textContent = 'Gagal menyimpan pengaturan';
+  }
+}
+
+loadMarket();
+loadSettings();
+setInterval(loadMarket, 5000);
+</script>
+</body>
+</html>
