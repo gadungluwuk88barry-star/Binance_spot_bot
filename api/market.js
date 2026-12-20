@@ -4,34 +4,43 @@ export default async function handler(req, res) {
 
   try {
     const url =
-      "https://testnet.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT";
+      "https://www.tokocrypto.com/open/v1/market/ticker?symbol=BTC_USDT";
 
     const response = await fetch(url);
     const body = await response.text();
 
     if (!response.ok) {
       return res.status(502).json({
-        error: "Binance menolak permintaan data",
-        binanceStatus: response.status,
+        error: "Tokocrypto menolak permintaan data",
+        status: response.status,
         details: body
       });
     }
 
-    const data = JSON.parse(body);
+    const result = JSON.parse(body);
+
+    if (result.code !== 0 || !result.data) {
+      return res.status(502).json({
+        error: "Data market Tokocrypto tidak tersedia",
+        details: result
+      });
+    }
+
+    const data = result.data;
 
     return res.status(200).json({
-      symbol: data.symbol,
-      price: Number(data.lastPrice),
-      change24h: Number(data.priceChangePercent),
-      high24h: Number(data.highPrice),
-      low24h: Number(data.lowPrice),
-      volume: Number(data.volume),
+      symbol: "BTC_USDT",
+      price: Number(data.close),
+      change24h: Number(data.rose) * 100,
+      high24h: Number(data.high),
+      low24h: Number(data.low),
+      volume: Number(data.vol),
       updatedAt: new Date().toISOString()
     });
 
   } catch (error) {
     return res.status(500).json({
-      error: "Gagal menghubungi Binance",
+      error: "Gagal menghubungi Tokocrypto",
       details: error.message
     });
   }
