@@ -4,43 +4,34 @@ export default async function handler(req, res) {
 
   try {
     const url =
-      "https://www.tokocrypto.com/open/v1/market/ticker?symbol=BTC_USDT";
+      "https://www.tokocrypto.site/api/v3/ticker/24hr?symbol=BTCUSDT";
 
     const response = await fetch(url);
     const body = await response.text();
 
     if (!response.ok) {
       return res.status(502).json({
-        error: "Tokocrypto menolak permintaan data",
+        error: "Market API gagal",
         status: response.status,
         details: body
       });
     }
 
-    const result = JSON.parse(body);
-
-    if (result.code !== 0 || !result.data) {
-      return res.status(502).json({
-        error: "Data market Tokocrypto tidak tersedia",
-        details: result
-      });
-    }
-
-    const data = result.data;
+    const data = JSON.parse(body);
 
     return res.status(200).json({
-      symbol: "BTC_USDT",
-      price: Number(data.close),
-      change24h: Number(data.rose) * 100,
-      high24h: Number(data.high),
-      low24h: Number(data.low),
-      volume: Number(data.vol),
+      symbol: data.symbol,
+      price: Number(data.lastPrice),
+      change24h: Number(data.priceChangePercent),
+      high24h: Number(data.highPrice),
+      low24h: Number(data.lowPrice),
+      volume: Number(data.volume),
       updatedAt: new Date().toISOString()
     });
 
   } catch (error) {
     return res.status(500).json({
-      error: "Gagal menghubungi Tokocrypto",
+      error: "Gagal mengambil data market",
       details: error.message
     });
   }
